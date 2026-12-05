@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Benchmarks &middot; ZeroClaw</title>
+<meta name="description" content="Speed, memory and energy of local LLMs on our own hardware: an Intel N305 mini PC (CPU only), an RTX 5070 Ti and a MacBook Air M3. One row per measurement, with its settings.">
+<meta property="og:title" content="ZeroClaw benchmarks">
+<meta property="og:description" content="Local LLM benchmarks from a homelab: Qwen4 35B, qwen3.6 35B, gpt-oss 20B and more on a mini PC, a gaming GPU and a MacBook Air, with every setting.">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0A0F1A;
+  --panel: #111a2b;
+  --line: #22324d;
+  --text: #e8eef7;
+  --muted: #93a4bd;
+  --accent: #5DD9FA;
+  --cool: #4d6a91;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.55; overflow-x: clip; }
+main { max-width: 800px; margin: 0 auto; padding: 40px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); }
+a { color: var(--accent); }
+.back { font-size: 14px; margin: 0 0 18px; }
+.back a { color: var(--muted); text-decoration: none; }
+.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 6px 0 8px; font-size: 34px; letter-spacing: -0.02em; }
+.lead { margin: 0 0 10px; font-size: 18px; line-height: 1.5; }
+.small { font-size: 14px; }
+h2 { margin: 44px 0 4px; font-size: 15px; color: var(--accent); font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; scroll-margin-top: 12px; }
+h3 { margin: 0 0 14px; font-size: 20px; letter-spacing: -0.01em; line-height: 1.3; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 18px 0 0; font-size: 14px; }
+.toc a { color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px 18px; margin: 12px 0 0; min-width: 0; }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 14px 0 0; }
+dt { color: var(--muted); font-size: 14px; }
+dd { margin: 0; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
+code { font-family: var(--mono); font-size: 13px; background: #0b1322; border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+td code { white-space: nowrap; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.bars { display: grid; gap: 10px; margin: 6px 0 14px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 4.2em; gap: 4px 12px; align-items: center; }
+.bars.w .bar-row { grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 4.2em 4.2em; }
+.bl { font-size: 14px; }
+.bt { height: 16px; background: #0b1322; border-radius: 4px; overflow: hidden; }
+.bf { display: block; height: 100%; border-radius: 4px; }
+.bf.hot { background: var(--accent); }
+.bf.cool { background: var(--cool); }
+.bv { text-align: right; font-weight: 700; font-size: 15px; }
+.bx { text-align: right; color: var(--muted); font-size: 13px; }
+.cap { font-size: 13px; color: var(--muted); margin: 0; }
+.glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.glance .card { margin: 0; }
+.glance h3 { font-size: 16px; margin-bottom: 6px; }
+.fig { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--accent); margin: 0 0 4px; }
+.fig span { color: var(--muted); font-size: 15px; font-weight: 400; }
+.table-wrap { overflow-x: auto; margin: 4px 0 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.d { white-space: nowrap; color: var(--muted); }
+td.v b { color: var(--accent); }
+.sub { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.note { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+ul { margin: 8px 0 0; padding-left: 20px; }
+li { margin: 0 0 6px; }
+sup { color: var(--accent); }
+tr.grp td { padding: 18px 8px 6px; color: var(--accent); font-family: var(--mono); font-size: 13px; border-bottom: 1px solid var(--line); }
+td.c4 { white-space: nowrap; }
+footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+footer a { color: var(--text); }
+@media (max-width: 600px) {
+  h1 { font-size: 30px; }
+  .lead { font-size: 17px; }
+  dl { grid-template-columns: 1fr; gap: 2px 0; }
+  dd { margin-bottom: 8px; }
+  .bar-row, .bars.w .bar-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .bl { grid-column: 1 / -1; }
+  .glance { grid-template-columns: minmax(0, 1fr); }
+  .bt { grid-column: 1; }
+  .stack thead { display: none; }
+  .stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stack td { border: 0; padding: 0; text-align: left; }
+  .stack td.d { grid-column: 1; grid-row: 1; font-size: 13px; }
+  .stack td.v { grid-column: 2; grid-row: 1 / span 2; text-align: right; align-self: center; font-size: 16px; }
+  .stack td.m { grid-column: 1; grid-row: 2; }
+  .stack.speed td.s { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+  .stack.speed td.t { grid-column: 1 / -1; grid-row: 4; color: var(--muted); font-size: 13px; text-align: left; }
+  .stack.speed td.t::before { content: "Tokens: "; }
+  .stack tr.grp { display: block; padding: 0; border: 0; }
+  .stack tr.grp td { display: block; padding: 18px 0 6px; }
+  .stack.fit tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .stack.fit td.d { grid-column: 1 / 3; }
+  .stack.fit td.m { grid-column: 1 / 3; }
+  .stack.fit td.v { grid-column: 3; }
+  .stack.fit td.c1, .stack.fit td.c2, .stack.fit td.c3, .stack.fit td.c4 { text-align: left; font-size: 13px; margin-top: 4px; }
+  .stack.fit td.c1 { grid-column: 1; grid-row: 3; }
+  .stack.fit td.c2 { grid-column: 2; grid-row: 3; }
+  .stack.fit td.c3 { grid-column: 1; grid-row: 4; }
+  .stack.fit td.c4 { grid-column: 2; grid-row: 4; white-space: normal; }
+  .stack.fit td.c1::before, .stack.fit td.c2::before, .stack.fit td.c3::before, .stack.fit td.c4::before, .stack.en td.w::before { content: attr(data-l) " "; color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .stack.en td.w { grid-column: 1; grid-row: 3; text-align: left; font-size: 13px; margin-top: 2px; }
+  .stack.en td.s { grid-column: 1 / -1; grid-row: 4; margin-top: 4px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="./">&larr; ZeroClaw</a></p>
+  <div class="kicker">ZeroClaw / benchmarks</div>
+  <h1>Benchmarks</h1>
+  <p class="lead">On 35B models our RTX 5070 Ti wrote 9 to 19 times faster than our Intel N305 mini PC. The mini PC also slows down once its 15&nbsp;W power limit holds: Qwen4 from 8.0 to 4.8 tokens/s, gpt-oss:20b from about 8.0 to 3.3.</p>
+  <p class="muted small">One row per measurement on our own hardware, with its settings. Updated 5&nbsp;Dec 2026.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#qwen4">Qwen4</a><a href="#glance">At a glance</a><a href="#limit">15 W limit</a><a href="#speed">Speed</a><a href="#memory">Memory</a><a href="#energy">Energy</a><a href="#machines">Machines</a><a href="#method">Method</a>
+  </nav>
+
+  <h2 id="qwen4">Qwen4 35B &middot; 5 Dec 2026</h2>
+  <div class="card">
+    <h3>Same files, same prompt: 74 vs 8 tokens/s</h3>
+<div class="bars">
+<div class="bar-row"><span class="bl">Gaming PC, after 60 s rest</span><span class="bt"><span class="bf hot" style="width:92.8%"></span></span><span class="bv num">74.20</span></div>
+<div class="bar-row"><span class="bl">Gaming PC, back to back</span><span class="bt"><span class="bf hot" style="width:95.0%"></span></span><span class="bv num">75.97</span></div>
+<div class="bar-row"><span class="bl">Mini PC, after 60 s rest</span><span class="bt"><span class="bf cool" style="width:10.0%"></span></span><span class="bv num">8.01</span></div>
+<div class="bar-row"><span class="bl">Mini PC, back to back</span><span class="bt"><span class="bf cool" style="width:6.0%"></span></span><span class="bv num">4.83</span></div>
+</div>
+    <p class="cap">Tokens/s for 128-token answers. llama.cpp b13002, 3-bit GGUF (Unsloth UD-IQ3_XXS, 28.7&nbsp;GB in two files), 8,192 context, thinking off, prompt <code>Write five sentences about home networks.</code>, temperature 0.7, seed 42. The answers were not scored.</p>
+    <dl>
+      <dt>Gaming PC</dt><dd>CUDA build. The expert weights of 10 of 41 layers stay in system RAM, the rest is on the GPU: 13.5&nbsp;GiB of VRAM in use, card power about 111&ndash;114&nbsp;W at the end of each 128-token run (nvidia-smi).</dd>
+      <dt>Mini PC</dt><dd>CPU build, 6 threads, in a container limited to 24&nbsp;GiB. The files are memory-mapped, not loaded whole: llama-server peaked at 19.6&nbsp;GB, the container at 25.1&nbsp;GB including 22.9&nbsp;GB of file cache. Back to back, the 15&nbsp;W limit held from 8.1&nbsp;s into the run.</dd>
+      <dt>Complete answer</dt><dd>After a 60&nbsp;s rest: <span class="num">62.04</span> tokens/s on the gaming PC (180 tokens), <span class="num">7.69</span> on the mini PC (192 tokens).</dd>
+      <dt>Coding prompt</dt><dd>Gaming PC only, 32,768 context, temperature 0: <span class="num">88.64</span> tokens/s in run 3 of 3 (762 tokens), with the expert weights of 8 layers in system RAM and 14.7&nbsp;GiB VRAM. The code was not run.</dd>
+    </dl>
+  </div>
+
+  <h2 id="glance">At a glance</h2>
+  <div class="glance">
+    <div class="card">
+      <h3>35B race, same prompt</h3>
+      <p class="fig">96.28 <span>vs</span> 5.05</p>
+      <p class="cap">tokens/s, gaming PC vs mini PC, <code>qwen3.6:35b-a3b</code>, thinking off, 4,096 context, median of 3 (29&nbsp;Nov). About 19 times.</p>
+    </div>
+    <div class="card">
+      <h3>MacBook Air vs mini PC</h3>
+      <p class="fig">10.3 <span>vs</span> 1.35</p>
+      <p class="cap">tokens/s, <code>qwen2.5:14b</code>, same model file, warm (9&nbsp;Nov). The M3 with 16&nbsp;GB was about 7.6 times faster.</p>
+    </div>
+    <div class="card">
+      <h3>Long context on 16 GB</h3>
+      <p class="fig">21.6 <span>to</span> 145.5</p>
+      <p class="cap">tokens/s, <code>llama3.1:8b</code> at 131,072 context on the RTX 5070 Ti: default settings spill into system RAM; flash attention and a q8_0 KV cache keep it all in VRAM (29&nbsp;Nov).</p>
+    </div>
+    <div class="card">
+      <h3>Energy per token</h3>
+      <p class="fig">2.1 <span>vs about</span> 9.1</p>
+      <p class="cap">joules per token at the wall, gaming PC vs mini PC, <code>qwen3.6:35b-a3b</code> (9 and 10&nbsp;Nov). The mini PC value is an estimate from 30-minute energy readings.</p>
+    </div>
+  </div>
+
+  <h2 id="limit">Mini PC 15 W limit &middot; night of 4/5 Dec</h2>
+  <div class="card">
+    <h3>A short turbo, then less than half the speed</h3>
+<div class="bars w">
+<div class="bar-row"><span class="bl">1st request, after 60 s rest</span><span class="bt"><span class="bf hot" style="width:88.6%"></span></span><span class="bv num">7.97</span><span class="bx num">20.4 W</span></div>
+<div class="bar-row"><span class="bl">2nd, straight after</span><span class="bt"><span class="bf cool" style="width:46.0%"></span></span><span class="bv num">4.14</span><span class="bx num">16.2 W</span></div>
+<div class="bar-row"><span class="bl">3rd, straight after</span><span class="bt"><span class="bf cool" style="width:37.0%"></span></span><span class="bv num">3.33</span><span class="bx num">15.0 W</span></div>
+<div class="bar-row"><span class="bl">4th, straight after</span><span class="bt"><span class="bf cool" style="width:37.2%"></span></span><span class="bv num">3.35</span><span class="bx num">15.0 W</span></div>
+<div class="bar-row"><span class="bl">after another 60 s rest</span><span class="bt"><span class="bf hot" style="width:89.4%"></span></span><span class="bv num">8.05</span><span class="bx num">20.4 W</span></div>
+</div>
+    <p class="cap"><code>gpt-oss:20b</code> on the mini PC (Ollama, 65,536 context, default reasoning), the same 128-token request: four back to back, then one after a 60&nbsp;s rest. Each bar is the mean of 6 runs (two series of three cycles); the right column is package power. Tokens/s are approximate, counted from the streamed answer. Power comes from the processor's own counter, read on the host once per second.</p>
+    <p class="note">In the 3rd and 4th requests the package held about 15.0&nbsp;W, and a status bit consistent with the 15&nbsp;W limit (PL1) was set in most samples. The cores still ran at about 3.1&nbsp;GHz. An estimate of the uncore clock, read from a model-specific register, fell from about 2.5 to 0.6&nbsp;GHz. We measured these together; we have not shown which of them sets the speed.</p>
+  </div>
+  <div class="card">
+    <h3>How long a rest helps</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Rest before the request</th><th class="num">Series 1</th><th class="num">Series 2</th></tr></thead>
+      <tbody>
+<tr><td>10 s</td><td class="num">5.37</td><td class="num">5.59</td></tr>
+<tr><td>20 s</td><td class="num">8.10<sup>*</sup></td><td class="num">7.98</td></tr>
+<tr><td>30 s</td><td class="num">8.02</td><td class="num">7.89</td></tr>
+<tr><td>45 s</td><td class="num">7.89</td><td class="num">8.03</td></tr>
+<tr><td>60 s</td><td class="num">7.89</td><td class="num">7.99</td></tr>
+<tr><td>90 s</td><td class="num">7.92</td><td class="num">8.04</td></tr>
+<tr><td>120 s</td><td class="num">8.11</td><td class="num">8.12</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cap" style="margin-top:10px">Tokens/s of one 128-token request after two back-to-back requests and a rest. <sup>*</sup>&nbsp;The limit status bit was already set from 16.8&nbsp;s into this run.</p>
+    <p class="note">A 128-token answer takes about 17&nbsp;s here. After 20&nbsp;s of rest the request was fast again; 30&nbsp;s was the shortest rest without the limit bit in both series. A longer answer (265 tokens) after a 120&nbsp;s rest still hit the limit after about 24&ndash;26&nbsp;s and averaged 5.62 and 6.05 tokens/s. How much rest is enough depends on the length of the next answer, so we don't derive a fixed rule from this.</p>
+  </div>
+
+  <h2 id="speed">All speed measurements</h2>
+  <p class="muted small">Writing speed (generation) in tokens/s unless the row says prompt reading. Ollama on every machine, except the Qwen4 rows (llama.cpp b13002, 3-bit GGUF, 8,192 context unless stated, thinking off; on the gaming PC the expert weights of 10 of 41 layers stay in system RAM unless stated). Warm means the model was already loaded. Settings differ between rows, so compare rows with the same setting.</p>
+  <div class="card">
+    <h3>Mini PC &middot; Intel Core i3-N305, CPU only</h3>
+<div class="table-wrap"><table class="stack speed"><thead><tr><th>Date</th><th>Model</th><th>Setting</th><th class="num">Tokens</th><th class="num">Tokens/s</th></tr></thead><tbody>
+<tr><td class="d" data-l="Date">31 Oct</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">best run, after a 75 s pause (race of 1 Nov)</td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>14.30</b></td></tr>
+<tr><td class="d" data-l="Date">1 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">under load, average over 10 min (race of 1 Nov)<span class="sub">requests 8–11 excluded: another client used the box</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>6.15</b></td></tr>
+<tr><td class="d" data-l="Date">2 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">rested, mean of 3 runs<span class="sub">runs 14.87 / 14.36 / 14.14</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>14.46</b></td></tr>
+<tr><td class="d" data-l="Date">2 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">3rd run back to back<span class="sub">back to back: 15.10, 11.22, 5.92</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>5.92</b></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">warm, same weights as the MacBook run</td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>1.35</b></td></tr>
+<tr><td class="d" data-l="Date">10 Nov</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">warm, 2 answers of 512 tokens<span class="sub">about 395 s per answer</span></td><td class="t num" data-l="Tokens">512</td><td class="v num" data-l="Tokens/s"><b>1.35–1.36</b></td></tr>
+<tr><td class="d" data-l="Date">10 Nov</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">warm, 10 answers of 512 tokens<span class="sub">about 109 s per answer</span></td><td class="t num" data-l="Tokens">512</td><td class="v num" data-l="Tokens/s"><b>4.84–4.99</b></td></tr>
+<tr><td class="d" data-l="Date">28 Nov</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">thinking off, 8,192 context, warm<span class="sub">first token after 25.7 s</span></td><td class="t num" data-l="Tokens">2,056</td><td class="v num" data-l="Tokens/s"><b>4.53</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">thinking off, 4,096 context, warm, median of 3<span class="sub">wall times 201.38 / 199.59 / 201.09 s</span></td><td class="t num" data-l="Tokens">996</td><td class="v num" data-l="Tokens/s"><b>5.05</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="s" data-l="Setting">65,536 context, after 60 s idle</td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>7.95</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="s" data-l="Setting">65,536 context, 3rd run back to back<span class="sub">runs 2–4: 4.98, 3.41, 3.49</span></td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>3.41</b></td></tr>
+<tr><td class="d" data-l="Date">4 Dec</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">thinking off, short reply<span class="sub">two rounds within 2 %</span></td><td class="t num" data-l="Tokens">39</td><td class="v num" data-l="Tokens/s"><b>8.03</b></td></tr>
+<tr><td class="d" data-l="Date">4 Dec</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">thinking off, code task</td><td class="t num" data-l="Tokens">171</td><td class="v num" data-l="Tokens/s"><b>4.75</b></td></tr>
+<tr><td class="d" data-l="Date">4 Dec</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">thinking off, 300-word task</td><td class="t num" data-l="Tokens">484</td><td class="v num" data-l="Tokens/s"><b>3.95</b></td></tr>
+<tr><td class="d" data-l="Date">4 Dec</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">prompt reading, 32,768 context, 866-token prompt<span class="sub">reading slows as the prompt grows</span></td><td class="t num" data-l="Tokens">866</td><td class="v num" data-l="Tokens/s"><b>6.63</b></td></tr>
+<tr><td class="d" data-l="Date">4 Dec</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">32,768 context, after an 866-token prompt<span class="sub">two rounds 1.34 / 1.34</span></td><td class="t num" data-l="Tokens">153</td><td class="v num" data-l="Tokens/s"><b>1.34</b></td></tr>
+<tr><td class="d" data-l="Date">4 Dec</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">prompt reading, 32,768 context, 6,843-token prompt<span class="sub">two rounds 5.13 / 5.14</span></td><td class="t num" data-l="Tokens">6,843</td><td class="v num" data-l="Tokens/s"><b>5.13</b></td></tr>
+<tr><td class="d" data-l="Date">4 Dec</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">32,768 context, after a 6,843-token prompt<span class="sub">two rounds 0.53 / 0.52</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>0.53</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">right after loading</td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>8.09</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">after 60 s rest</td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>8.01</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">straight after the previous request<span class="sub">15 W limit from 8.1 s into the run</span></td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>4.83</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">after 60 s rest, complete answer<span class="sub">answer stopped by itself; limit from 23.5 s</span></td><td class="t num" data-l="Tokens">192</td><td class="v num" data-l="Tokens/s"><b>7.69</b></td></tr>
+</tbody></table></div>
+  </div>
+  <div class="card">
+    <h3>Gaming PC &middot; RTX 5070 Ti 16 GB</h3>
+<div class="table-wrap"><table class="stack speed"><thead><tr><th>Date</th><th>Model</th><th>Setting</th><th class="num">Tokens</th><th class="num">Tokens/s</th></tr></thead><tbody>
+<tr><td class="d" data-l="Date">1 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">best of 3 runs back to back (race of 1 Nov)<span class="sub">back to back 289.01 / 288.90 / 288.89; after 90 s pauses 284.83 / 268.24 / 209.49</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>289.01</b></td></tr>
+<tr><td class="d" data-l="Date">1 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">under load, 180 s, 386 requests (race of 1 Nov)<span class="sub">a download ran during the load phase</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>288.70</b></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">16,384 context, all in VRAM</td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>83</b></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">32,768 context, 2 of 49 layers in system RAM</td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>50</b></td></tr>
+<tr><td class="d" data-l="Date">19 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">long run, 181 s</td><td class="t num" data-l="Tokens">49,123</td><td class="v num" data-l="Tokens/s"><b>284</b></td></tr>
+<tr><td class="d" data-l="Date">21 Nov</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">one answer, 13.63 of 22.50 GB in VRAM, thinking off</td><td class="t num" data-l="Tokens">130</td><td class="v num" data-l="Tokens/s"><b>70.4</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="s" data-l="Setting">thinking off, 4,096 context, warm, median of 3<span class="sub">wall times 26.41 / 12.91 / 13.02 s</span></td><td class="t num" data-l="Tokens">1,224</td><td class="v num" data-l="Tokens/s"><b>96.28</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>llama3.1:8b</code></td><td class="s" data-l="Setting">65,536 context, all in VRAM</td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>150.6</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>llama3.1:8b</code></td><td class="s" data-l="Setting">131,072 context, 14.11 of 23.24 GB in VRAM</td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>21.6</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>llama3.1:8b</code></td><td class="s" data-l="Setting">131,072 context, flash attention + q8_0 KV cache<span class="sub">14.46 GB, all in VRAM</span></td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>145.5</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="s" data-l="Setting">65,536 context, 100 % GPU<span class="sub">12.80 GB</span></td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>169.1</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="s" data-l="Setting">131,072 context, 11.43 of 14.30 GB in VRAM</td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>90.8</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="s" data-l="Setting">131,072 context, flash attention + q8_0 KV cache<span class="sub">12.93 of 14.39 GB in VRAM</span></td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>154.2</b></td></tr>
+<tr><td class="d" data-l="Date">3 Dec</td><td class="m" data-l="Model"><code>qwen2.5-coder:7b</code></td><td class="s" data-l="Setting">coding prompt, 8,192 context, temperature 0, run 3 of 3<span class="sub">runs 159.4 / 160.4 / 160.5; 5.15 GB, 100 % GPU</span></td><td class="t num" data-l="Tokens">379</td><td class="v num" data-l="Tokens/s"><b>160.5</b></td></tr>
+<tr><td class="d" data-l="Date">3 Dec</td><td class="m" data-l="Model"><code>qwen2.5-coder:14b</code></td><td class="s" data-l="Setting">coding prompt, 8,192 context, temperature 0, run 3 of 3<span class="sub">runs 83.6 / 84.3 / 84.3; 10.43 GB, 100 % GPU</span></td><td class="t num" data-l="Tokens">184</td><td class="v num" data-l="Tokens/s"><b>84.3</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">right after loading<span class="sub">ready 18.4 s after start</span></td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>68.05</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">after 60 s rest<span class="sub">13.5 GiB VRAM in use</span></td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>74.20</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">straight after the previous request</td><td class="t num" data-l="Tokens">128</td><td class="v num" data-l="Tokens/s"><b>75.97</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">after 60 s rest, complete answer<span class="sub">answer stopped by itself</span></td><td class="t num" data-l="Tokens">180</td><td class="v num" data-l="Tokens/s"><b>62.04</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">coding prompt, 32,768 context, temperature 0, run 3 of 3<span class="sub">runs 76.82 / 77.98 / 82.12; cut at 512 tokens; 14.1 GiB VRAM</span></td><td class="t num" data-l="Tokens">512</td><td class="v num" data-l="Tokens/s"><b>82.12</b></td></tr>
+<tr><td class="d" data-l="Date">5 Dec</td><td class="m" data-l="Model"><code>Qwen4-35B-A3B</code></td><td class="s" data-l="Setting">coding prompt, 32,768 context, expert weights of 8 layers in system RAM, temperature 0, run 3 of 3<span class="sub">runs 85.23 / 88.40 / 88.64; 14.7 GiB VRAM; the code was not run</span></td><td class="t num" data-l="Tokens">762</td><td class="v num" data-l="Tokens/s"><b>88.64</b></td></tr>
+</tbody></table></div>
+  </div>
+  <div class="card">
+    <h3>MacBook Air &middot; Apple M3, 16 GB</h3>
+<div class="table-wrap"><table class="stack speed"><thead><tr><th>Date</th><th>Model</th><th>Setting</th><th class="num">Tokens</th><th class="num">Tokens/s</th></tr></thead><tbody>
+<tr><td class="d" data-l="Date">1 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">best run, after a 90 s pause (race of 1 Nov)<span class="sub">after 90 s pauses 36.14 / 30.91 / 34.90; back to back 32.89 / 33.87 / 34.69; on battery; model file digest differs from the other machines (same Q4_K_M)</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>36.14</b></td></tr>
+<tr><td class="d" data-l="Date">1 Nov</td><td class="m" data-l="Model"><code>llama3.2:3b</code></td><td class="s" data-l="Setting">under load, 180 s, 47 requests (race of 1 Nov)<span class="sub">on battery</span></td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>33.90</b></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="s" data-l="Setting">warm, median of 3 runs, same weights as the mini PC run</td><td class="t num" data-l="Tokens">&ndash;</td><td class="v num" data-l="Tokens/s"><b>10.3</b></td></tr>
+</tbody></table></div>
+  </div>
+
+  <h2 id="memory">Will it fit: memory per context</h2>
+  <div class="card">
+    <h3>What Ollama loaded, and where</h3>
+    <div class="table-wrap"><table class="stack fit">
+      <thead><tr><th>Date</th><th>Model</th><th class="num">Context</th><th class="num">Size, GB</th><th class="num">In VRAM, GB</th><th>Where</th><th class="num">Tokens/s</th></tr></thead>
+      <tbody>
+<tr class="grp"><td colspan="7">Gaming PC · RTX 5070 Ti 16 GB</td></tr>
+<tr><td class="d" data-l="Date">3 Dec</td><td class="m" data-l="Model"><code>qwen2.5-coder:7b</code></td><td class="num c1" data-l="Context">8,192</td><td class="num c2" data-l="Size GB">5.15</td><td class="num c3" data-l="In VRAM GB">5.15</td><td class="c4" data-l="Where">100 % GPU</td><td class="v num" data-l="Tokens/s"><b>160.5</b></td></tr>
+<tr><td class="d" data-l="Date">3 Dec</td><td class="m" data-l="Model"><code>qwen2.5-coder:14b</code></td><td class="num c1" data-l="Context">8,192</td><td class="num c2" data-l="Size GB">10.43</td><td class="num c3" data-l="In VRAM GB">10.43</td><td class="c4" data-l="Where">100 % GPU</td><td class="v num" data-l="Tokens/s"><b>84.3</b></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="num c1" data-l="Context">16,384</td><td class="num c2" data-l="Size GB">11.9</td><td class="num c3" data-l="In VRAM GB">11.9</td><td class="c4" data-l="Where">100 % GPU</td><td class="v num" data-l="Tokens/s"><b>83</b></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Model"><code>qwen2.5:14b</code></td><td class="num c1" data-l="Context">32,768</td><td class="num c2" data-l="Size GB">15.7</td><td class="num c3" data-l="In VRAM GB">&ndash;</td><td class="c4" data-l="Where">2 of 49 layers in RAM</td><td class="v num" data-l="Tokens/s"><b>50</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>llama3.1:8b</code></td><td class="num c1" data-l="Context">131,072</td><td class="num c2" data-l="Size GB">23.24</td><td class="num c3" data-l="In VRAM GB">14.11</td><td class="c4" data-l="Where">part in RAM</td><td class="v num" data-l="Tokens/s"><b>21.6</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>llama3.1:8b</code><span class="sub">flash attention + q8_0 KV cache</span></td><td class="num c1" data-l="Context">131,072</td><td class="num c2" data-l="Size GB">14.46</td><td class="num c3" data-l="In VRAM GB">14.46</td><td class="c4" data-l="Where">100 % GPU</td><td class="v num" data-l="Tokens/s"><b>145.5</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="num c1" data-l="Context">65,536</td><td class="num c2" data-l="Size GB">12.80</td><td class="num c3" data-l="In VRAM GB">12.80</td><td class="c4" data-l="Where">100 % GPU</td><td class="v num" data-l="Tokens/s"><b>169.1</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="num c1" data-l="Context">131,072</td><td class="num c2" data-l="Size GB">14.30</td><td class="num c3" data-l="In VRAM GB">11.43</td><td class="c4" data-l="Where">80 % GPU</td><td class="v num" data-l="Tokens/s"><b>90.8</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code><span class="sub">flash attention + q8_0 KV cache</span></td><td class="num c1" data-l="Context">131,072</td><td class="num c2" data-l="Size GB">14.39</td><td class="num c3" data-l="In VRAM GB">12.93</td><td class="c4" data-l="Where">90 % GPU</td><td class="v num" data-l="Tokens/s"><b>154.2</b></td></tr>
+<tr><td class="d" data-l="Date">21 Nov</td><td class="m" data-l="Model"><code>qwen3.6:35b-a3b</code></td><td class="num c1" data-l="Context">4,096</td><td class="num c2" data-l="Size GB">22.50</td><td class="num c3" data-l="In VRAM GB">13.63</td><td class="c4" data-l="Where">61 % GPU</td><td class="v num" data-l="Tokens/s"><b>70.4</b></td></tr>
+<tr class="grp"><td colspan="7">Mini PC · CPU only, 24 GiB container</td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="num c1" data-l="Context">8,192</td><td class="num c2" data-l="Size GB">14.03</td><td class="num c3" data-l="In VRAM GB">&ndash;</td><td class="c4" data-l="Where">CPU only</td><td class="v num" data-l="Tokens/s"><b>&ndash;</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code></td><td class="num c1" data-l="Context">32,768</td><td class="num c2" data-l="Size GB">14.08</td><td class="num c3" data-l="In VRAM GB">&ndash;</td><td class="c4" data-l="Where">CPU only</td><td class="v num" data-l="Tokens/s"><b>&ndash;</b></td></tr>
+<tr><td class="d" data-l="Date">29 Nov</td><td class="m" data-l="Model"><code>gpt-oss:20b</code><span class="sub">speed after 60 s idle</span></td><td class="num c1" data-l="Context">65,536</td><td class="num c2" data-l="Size GB">14.50</td><td class="num c3" data-l="In VRAM GB">&ndash;</td><td class="c4" data-l="Where">CPU only</td><td class="v num" data-l="Tokens/s"><b>7.95</b></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Qwen4 ran in llama.cpp, not Ollama: on the gaming PC 13.5&nbsp;GiB of VRAM at 8,192 context with the expert weights of 10 layers in system RAM, 14.1&nbsp;GiB at 32,768 context, and 14.7&nbsp;GiB at 32,768 with 8 layers in system RAM (nvidia-smi). On the mini PC see the Qwen4 card above.</p>
+  </div>
+
+  <h2 id="energy">Energy</h2>
+  <div class="card">
+    <h3>Power at the wall, and joules per token</h3>
+    <div class="table-wrap"><table class="stack en">
+      <thead><tr><th>Date</th><th>Workload</th><th class="num">Watts</th><th class="num">J per token</th><th>Basis</th></tr></thead>
+      <tbody>
+<tr class="grp"><td colspan="5">Gaming PC · whole PC at the wall plug</td></tr>
+<tr><td class="d" data-l="Date">19 Nov</td><td class="m" data-l="Workload">llama3.2:3b writing</td><td class="num w" data-l="Watts">294</td><td class="v num" data-l="J per token"><b>1.08</b></td><td class="s" data-l="Basis">49,123 tokens with 14.79 Wh (about 3,320 tokens per Wh)<span class="sub">idle 91 W</span></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Workload">qwen3.6:35b-a3b writing</td><td class="num w" data-l="Watts">205</td><td class="v num" data-l="J per token"><b>2.1</b></td><td class="s" data-l="Basis">205 W at 97 tokens/s<span class="sub">idle 64 W; 240 s step</span></td></tr>
+<tr><td class="d" data-l="Date">9 Nov</td><td class="m" data-l="Workload">qwen2.5:14b writing</td><td class="num w" data-l="Watts">357</td><td class="v num" data-l="J per token"><b>4.3</b></td><td class="s" data-l="Basis">357 W at 83 tokens/s<span class="sub">idle 64 W; 240 s step</span></td></tr>
+<tr class="grp"><td colspan="5">Mini PC · whole box at the wall, 30-minute energy totals in 1 Wh steps</td></tr>
+<tr><td class="d" data-l="Date">10 Nov</td><td class="m" data-l="Workload">qwen3.6:35b-a3b writing</td><td class="num w" data-l="Watts">42</td><td class="v num" data-l="J per token"><b>about 9.1</b></td><td class="s" data-l="Basis">about 1.3 Wh per 512-token answer<span class="sub">21 Wh in 30 min</span></td></tr>
+<tr><td class="d" data-l="Date">10 Nov</td><td class="m" data-l="Workload">qwen2.5:14b writing</td><td class="num w" data-l="Watts">38</td><td class="v num" data-l="J per token"><b>about 32.3</b></td><td class="s" data-l="Basis">about 4.6 Wh per 512-token answer<span class="sub">19 Wh in 30 min</span></td></tr>
+<tr><td class="d" data-l="Date">10 Nov</td><td class="m" data-l="Workload">idle</td><td class="num w" data-l="Watts">26</td><td class="v num" data-l="J per token"><b>&ndash;</b></td><td class="s" data-l="Basis">13 Wh in 30 min</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">The mini PC values per token are estimates: its plug reports energy in 30-minute totals with 1&nbsp;Wh steps, good for averages but not for single answers.</p>
+  </div>
+
+  <h2 id="machines">Machines</h2>
+  <div class="card">
+    <dl>
+      <dt>Mini PC</dt>
+      <dd>Intel Core i3-N305 (8 cores), CPU only, 32&nbsp;GB DDR5 (one SO-DIMM at 4,800&nbsp;MT/s). The LLMs run in a Proxmox container limited to 24&nbsp;GiB: Ollama 0.30.6 with 6 threads, and llama.cpp b13002 (CPU build) for Qwen4. Package power limit 15&nbsp;W, with a short turbo above it after a rest. Other containers share the box.</dd>
+      <dt>Gaming PC</dt>
+      <dd>NVIDIA GeForce RTX 5070 Ti 16&nbsp;GB, AMD Ryzen 5 5600X, 32&nbsp;GB RAM, Windows. A separate Ollama 0.40.11 for these runs, and llama.cpp b13002 (CUDA 13.5 build) for Qwen4.</dd>
+      <dt>MacBook Air</dt>
+      <dd>Apple M3, 16&nbsp;GB unified memory, Ollama 0.40.13. Not measured for power.</dd>
+    </dl>
+  </div>
+
+  <h2 id="method">How we measure</h2>
+  <ul>
+    <li>Writing speed is generated tokens divided by generation time, as the runtime reports it: Ollama's eval rate, or llama.cpp's own timings for Qwen4. Prompt reading is prompt tokens divided by prompt time. Load time is in neither.</li>
+    <li>Rest is idle time before a request; back to back means the request started right after the previous one ended. On the mini PC this matters a lot, see the 15&nbsp;W section.</li>
+    <li>Thinking on or off, context size, answer length and quantization all change the speed. Each row names its setting.</li>
+    <li>The mini PC shares its box with other containers. Once a video render on the same box halved a run (8.8 to 4.0 tokens/s), so measurements and renders no longer overlap.</li>
+    <li>Answer quality is not scored unless a row says so. We keep the raw outputs for every row.</li>
+    <li>This page was compiled with AI from our measurement logs and approved by a human before publishing. Single runs and Lab posts: <a href="lab.html">Lab data</a>.</li>
+  </ul>
+
+  <footer>
+    <a href="lab.html">Lab data</a> &middot; <a href="privacy.html">Privacy Policy</a> &middot; <a href="terms.html">Terms of Service</a> &middot; <a href="impressum.html">Impressum</a><br>
+    Operated by Sven Rollinger, Germany
+  </footer>
+</main>
+</body>
+</html>
